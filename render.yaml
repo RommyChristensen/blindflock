@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: which-voice-maze
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: GUIDE_PIN
+        sync: false
+      - key: VOLUNTEER_PIN
+        sync: false
+      - key: SCREEN_PIN
+        sync: false
+      - key: GATE_SECONDS
+        value: "25"
