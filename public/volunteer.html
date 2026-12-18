@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Which Voice? - Volunteer</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3.5vh; user-select: none; padding: 16px; }
+  h2 { margin: 0; font-size: 26px; background: var(--pink); }
+  .hint { text-align: center; font-size: 17px; }
+  #status { min-height: 2.2em; font-size: 19px; text-align: center; padding: .3em .9em; background: var(--white); border-radius: 999px; }
+  #status:empty { visibility: hidden; }
+  .pad { display: grid; grid-template-columns: repeat(3, 25vw); grid-template-rows: repeat(3, 25vw); gap: 3vw; max-width: 420px; }
+  .pad button { font-size: 10vw; border-radius: 24px; border-width: 4px; box-shadow: 7px 7px 0 var(--ink); }
+  .pad button:active { transform: translate(5px, 5px); box-shadow: 2px 2px 0 var(--ink); }
+  .up { grid-column: 2; grid-row: 1; } .left { grid-column: 1; grid-row: 2; }
+  .right { grid-column: 3; grid-row: 2; } .down { grid-column: 2; grid-row: 3; }
+  .mid { grid-column: 2; grid-row: 2; display: grid; place-items: center; font-size: 9vw; }
+</style>
+</head>
+<body>
+<h2 class="tag">🎮 KAMU YANG JALAN</h2>
+<div class="hint muted">Lihat layar besar.<br>Dengarkan suara yang benar 🎧</div>
+<div class="pad">
+  <button class="up sticker c-cyan" data-d="up" aria-label="Atas">▲</button>
+  <button class="left sticker c-pink" data-d="left" aria-label="Kiri">◀</button>
+  <div class="mid">🕹️</div>
+  <button class="right sticker c-mint" data-d="right" aria-label="Kanan">▶</button>
+  <button class="down sticker c-violet" data-d="down" aria-label="Bawah">▼</button>
+</div>
+<div id="status" class="sticker">Menunggu mulai...</div>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/common.js"></script>
+<script>
+const socket = connectRole('volunteer', 'Volunteer');
+const status = document.getElementById('status');
+const buttons = document.querySelectorAll('.pad button');
+let phase = 'lobby';
+const go = (d) => { if (phase === 'playing') socket.emit('move', d); };
+buttons.forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); go(b.dataset.d); }));
+addEventListener('keydown', (e) => {
+  const m = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
+  if (m) { e.preventDefault(); go(m); }
+});
+socket.on('state', (s) => {
+  phase = s.phase;
+  buttons.forEach((b) => b.disabled = s.phase !== 'playing');
+  status.textContent = s.phase === 'lobby' ? 'Menunggu mulai...' : s.phase === 'won' ? '⭐ Kamu sampai!' : '';
+});
+socket.on('blocked', (why) => {
+  if (navigator.vibrate) navigator.vibrate(why === 'gate' ? [80, 60, 80] : 60);
+  status.textContent = why === 'gate' ? '🔒 Jalannya masih tertutup' : 'Tembok';
+  clearTimeout(status._t); status._t = setTimeout(() => { if (phase === 'playing') status.textContent = ''; }, 1500);
+});
+socket.on('gateOpened', () => { status.textContent = '🔓 Jalannya terbuka!'; });
+socket.on('connect', () => { if (phase === 'lobby') status.textContent = 'Terhubung. Menunggu mulai...'; });
+socket.on('disconnect', () => { status.textContent = 'Koneksi putus, menyambung lagi...'; });
+</script>
+</body>
+</html>

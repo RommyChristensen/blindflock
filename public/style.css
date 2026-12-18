@@ -1,0 +1,33 @@
+@font-face { font-family: "Bricolage"; src: url("/fonts/bricolage-grotesque-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Bricolage"; src: url("/fonts/bricolage-grotesque-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Bricolage"; src: url("/fonts/bricolage-grotesque-latin-800-normal.woff2") format("woff2"); font-weight: 800; font-display: swap; }
+
+:root {
+  --ink: #14092e;
+  --bg1: #1d0b4a; --bg2: #0a1a52;
+  --pink: #ff5fa2; --cyan: #39d5ff; --violet: #b693ff; --mint: #5ef0a8; --white: #ffffff;
+  --guide: #ffe14d;
+  --fog: #120833; --wall: #6c47ff; --floor: #f7f2ff;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; color: #fff; font-family: "Bricolage", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background:
+    radial-gradient(60vmax 60vmax at 0% 0%, rgba(255, 95, 162, .28), transparent 60%),
+    radial-gradient(60vmax 60vmax at 100% 100%, rgba(57, 213, 255, .25), transparent 60%),
+    linear-gradient(135deg, var(--bg1), var(--bg2));
+  background-attachment: fixed; }
+button { font: inherit; cursor: pointer; touch-action: manipulation; }
+.hidden { display: none !important; }
+.muted { color: #c9bdf5; }
+
+/* sticker look: thick outline + hard shadow */
+.sticker { border: 3px solid var(--ink); border-radius: 18px; box-shadow: 5px 5px 0 var(--ink); color: var(--ink); font-weight: 800; }
+button.sticker { transition: transform .06s, box-shadow .06s; }
+button.sticker:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--ink); }
+button.sticker:disabled { filter: grayscale(.8) brightness(.7); }
+.c-pink { background: var(--pink); } .c-cyan { background: var(--cyan); } .c-violet { background: var(--violet); }
+.c-mint { background: var(--mint); } .c-white { background: var(--white); } .c-guide { background: var(--guide); }
+.c-dark { background: #2a1a63; color: #fff; }
+.grad-text { background: linear-gradient(90deg, var(--pink), var(--violet), var(--cyan)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tag { display: inline-block; padding: .15em .6em; border: 3px solid var(--ink); border-radius: 999px; box-shadow: 3px 3px 0 var(--ink);
+  color: var(--ink); font-weight: 800; transform: rotate(-3deg); }

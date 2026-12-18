@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which Voice? - Gabung</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  body { padding: 20px 18px; display: flex; flex-direction: column; gap: 16px; max-width: 520px; margin: 0 auto; }
+  h1 { margin: 4px 0 0; font-size: 40px; line-height: .95; letter-spacing: -.02em; }
+  .sub { align-self: flex-start; font-size: 16px; background: var(--mint); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid button { padding: 18px 8px; font-size: 18px; line-height: 1.15; }
+  .grid button:nth-child(odd) { transform: rotate(-1deg); } .grid button:nth-child(even) { transform: rotate(1deg); }
+  .grid button:active { transform: translate(4px, 4px); }
+  form { display: flex; gap: 10px; }
+  input { flex: 1; min-width: 0; padding: 14px; border-radius: 16px; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); font: inherit; font-weight: 700; }
+  form button { padding: 0 18px; }
+  #note { min-height: 1.6em; font-weight: 800; text-align: center; font-size: 18px; }
+</style>
+</head>
+<body>
+<h1>WHICH<br><span class="grad-text">VOICE?</span> 📣</h1>
+<div class="sub tag">Teriakkan arah yang SALAH!</div>
+<div class="muted">Pesanmu langsung muncul di layar besar.</div>
+<div class="grid">
+  <button class="sticker c-pink">Ke KIRI!</button>
+  <button class="sticker c-cyan">Ke KANAN!</button>
+  <button class="sticker c-violet">Ke ATAS!</button>
+  <button class="sticker c-mint">Ke BAWAH!</button>
+  <button class="sticker c-white">Balik aja!</button>
+  <button class="sticker c-pink">Berhenti!</button>
+  <button class="sticker c-cyan">Lewat sini lebih cepat!</button>
+  <button class="sticker c-violet">Ga bakal sampai!</button>
+</div>
+<form id="f"><input id="t" maxlength="40" placeholder="Atau ketik sendiri" autocomplete="off"><button class="sticker c-pink">Kirim 🚀</button></form>
+<div id="note"></div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io({ auth: { role: 'crowd' } });
+const note = document.getElementById('note');
+let wait = false;
+function send(text) {
+  if (wait || !text.trim()) return;
+  socket.emit('shout', text);
+  wait = true;
+  document.querySelectorAll('button').forEach((b) => b.disabled = true);
+  note.textContent = 'Terkirim!';
+  setTimeout(() => { wait = false; document.querySelectorAll('button').forEach((b) => b.disabled = false); note.textContent = ''; }, 1600);
+}
+document.querySelectorAll('.grid button').forEach((b) => b.addEventListener('click', () => send(b.textContent)));
+document.getElementById('f').addEventListener('submit', (e) => { e.preventDefault(); const t = document.getElementById('t'); send(t.value); t.value = ''; });
+socket.on('muted', (m) => { note.textContent = m ? 'Teriakan dijeda dulu' : ''; });
+socket.on('disconnect', () => { note.textContent = 'Koneksi putus, menyambung lagi...'; });
+socket.on('connect', () => { note.textContent = ''; });
+</script>
+</body>
+</html>

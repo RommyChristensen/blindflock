@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which Voice? - Layar</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  body { overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; }
+  #bubbles { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
+  .bubble { position: absolute; max-width: 30vw; padding: .45em .85em; border: 3px solid var(--ink); border-radius: 20px;
+    color: var(--ink); font-weight: 800; font-size: clamp(14px, 2vw, 34px); line-height: 1.15;
+    box-shadow: 5px 5px 0 var(--ink); animation: pop 4.5s cubic-bezier(.2,1.4,.4,1) forwards; }
+  @keyframes pop { 0% { transform: scale(.3); opacity: 0 } 10% { transform: scale(1); opacity: 1 }
+    80% { opacity: 1; transform: scale(1) } 100% { opacity: 0; transform: translateY(-24px) scale(.95) } }
+  #guide { z-index: 6; position: fixed; left: 50%; bottom: 3vh; transform: translateX(-50%); padding: .35em 1.1em .4em;
+    border: 4px solid var(--ink); border-radius: 26px; background: var(--guide); color: var(--ink); font-weight: 800;
+    font-size: clamp(20px, 3.2vw, 52px); white-space: nowrap; transition: opacity .3s;
+    box-shadow: 7px 7px 0 var(--ink), 0 0 0 10px rgba(255,225,77,.25), 0 0 60px rgba(255,225,77,.7); animation: glow 1.6s ease-in-out infinite; }
+  #guide::before { content: "🎧 GUIDE"; position: absolute; top: -.95em; left: .9em; font-size: .38em; padding: .15em .6em;
+    background: var(--ink); color: var(--guide); border-radius: 999px; letter-spacing: .08em; }
+  @keyframes glow { 50% { box-shadow: 7px 7px 0 var(--ink), 0 0 0 16px rgba(255,225,77,.18), 0 0 90px rgba(255,225,77,.9); } }
+  #title { position: fixed; top: 2vh; left: 2vw; font-size: clamp(16px, 2vw, 34px); padding: .2em .7em; background: var(--pink); }
+  #cornerQr { position: fixed; top: 2vh; right: 1.5vw; width: 12vh; height: 12vh; background: #fff; padding: 6px;
+    border: 3px solid var(--ink); border-radius: 12px; box-shadow: 4px 4px 0 var(--ink); transform: rotate(3deg); }
+  .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; gap: 2.2vh; background: inherit;
+    background: radial-gradient(60vmax 60vmax at 0% 0%, rgba(255,95,162,.35), transparent 60%),
+      radial-gradient(60vmax 60vmax at 100% 100%, rgba(57,213,255,.3), transparent 60%), linear-gradient(135deg, var(--bg1), var(--bg2)); }
+  .overlay h1 { margin: 0; font-size: clamp(48px, 8.5vw, 150px); line-height: .9; letter-spacing: -.02em; font-weight: 800; }
+  #lobby .sub { font-size: clamp(16px, 2.1vw, 34px); background: var(--mint); }
+  .qrwrap { position: relative; transform: rotate(-2deg); margin-top: 3vh; }
+  #lobbyQr { display: block; width: 40vh; height: 40vh; background: #fff; padding: 14px; border: 4px solid var(--ink);
+    border-radius: 24px; box-shadow: 10px 10px 0 var(--ink); }
+  .qrwrap .tag { position: absolute; right: -6vh; top: -2.5vh; font-size: clamp(16px, 2vw, 32px); background: var(--cyan); transform: rotate(8deg); }
+  #joinUrl { font-size: clamp(14px, 1.8vw, 28px); color: #fff; font-weight: 700; opacity: .85; }
+  #won { z-index: 8; }
+  #won h1, #won ol { position: relative; z-index: 2; }
+  #won h1 { font-size: clamp(56px, 10vw, 170px); }
+  #won ol { list-style: none; counter-reset: q; padding: 0; margin: 1vh 0 0; display: flex; flex-direction: column; gap: 1.8vh; max-width: 78vw; }
+  #won li { counter-increment: q; text-align: left; font-size: clamp(18px, 2.5vw, 40px); font-weight: 700; padding: .45em .8em .45em 2.6em;
+    position: relative; background: #fff; color: var(--ink); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 6px 6px 0 var(--ink); }
+  #won li:nth-child(1) { transform: rotate(-1deg); } #won li:nth-child(2) { transform: rotate(.8deg); } #won li:nth-child(3) { transform: rotate(-.6deg); }
+  #won li::before { content: counter(q); position: absolute; left: .55em; top: 50%; transform: translateY(-50%); width: 1.5em; height: 1.5em;
+    border-radius: 50%; display: grid; place-items: center; background: var(--pink); border: 3px solid var(--ink); font-weight: 800; }
+  #won li:nth-child(2)::before { background: var(--cyan); } #won li:nth-child(3)::before { background: var(--mint); }
+  .confetti { position: fixed; top: -4vh; width: 1.2vw; height: 2vw; border: 2px solid var(--ink); border-radius: 3px; z-index: 1;
+    animation: fall linear forwards; pointer-events: none; }
+  @keyframes fall { to { transform: translateY(112vh) rotate(720deg); } }
+  .shake { animation: shake .4s; }
+  @keyframes shake { 25% { transform: translateX(-10px) } 75% { transform: translateX(10px) } }
+  #gateMsg { position: fixed; top: 13vh; left: 50%; transform: translateX(-50%) rotate(-2deg); font-size: clamp(18px, 2.4vw, 40px);
+    padding: .2em .8em; background: var(--white); opacity: 0; transition: opacity .3s; z-index: 6; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="title" class="sticker">WHICH VOICE? 🎧</div>
+<img id="cornerQr" class="hidden" src="/qr.png" alt="QR">
+<div id="bubbles"></div>
+<div id="gateMsg" class="sticker"></div>
+<div id="guide" style="opacity:0"></div>
+
+<div id="lobby" class="overlay">
+  <h1>WHICH <span class="grad-text">VOICE?</span></h1>
+  <div class="sub tag">📣 Scan &amp; teriakkan arah yang SALAH!</div>
+  <div class="qrwrap"><img id="lobbyQr" src="/qr.png" alt="QR untuk gabung"><span class="tag">SCAN ME 📱</span></div>
+  <div id="joinUrl"></div>
+</div>
+
+<div id="won" class="overlay hidden">
+  <h1>SAMPAI! <span class="grad-text">⭐</span></h1>
+  <ol>
+    <li>Di tengah semua suara itu, suara siapa yang kamu ikuti?</li>
+    <li>Waktu jalannya tertutup, apa yang bikin kamu tetap nunggu?</li>
+    <li>Kamu ga bisa lihat ujungnya. Kenapa kamu tetap jalan?</li>
+  </ol>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/common.js"></script>
+<script>
+const socket = connectRole('screen', 'Layar');
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let state = null;
+let mazeRect = null;
+let lastPhase = null;
+function confetti() {
+  const colors = ['#ff5fa2', '#39d5ff', '#b693ff', '#5ef0a8', '#ffe14d', '#ffffff'];
+  for (let i = 0; i < 90; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.background = colors[i % colors.length];
+    c.style.animationDuration = (2.2 + Math.random() * 2.2) + 's';
+    c.style.animationDelay = (Math.random() * 0.8) + 's';
+    document.getElementById('won').prepend(c);
+    setTimeout(() => c.remove(), 5500);
+  }
+}
+const layer = document.getElementById('bubbles');
+
+fetch('/join-url').then(r => r.json()).then(j => { document.getElementById('joinUrl').textContent = j.url; });
+
+function resize() { canvas.width = innerWidth * devicePixelRatio; canvas.height = innerHeight * devicePixelRatio; }
+addEventListener('resize', resize); resize();
+
+function frame() {
+  if (state) {
+    mazeRect = fitRect(canvas, state, canvas.height * 0.12, canvas.height * 0.17, 0.62);
+    drawMaze(ctx, state, mazeRect, { fog: true });
+  }
+  requestAnimationFrame(frame);
+}
+frame();
+
+socket.on('state', (s) => {
+  state = s;
+  document.getElementById('lobby').classList.toggle('hidden', s.phase !== 'lobby');
+  document.getElementById('won').classList.toggle('hidden', s.phase !== 'won');
+  document.getElementById('cornerQr').classList.toggle('hidden', s.phase !== 'playing');
+  if (s.phase === 'won') { layer.replaceChildren(); if (lastPhase !== 'won') confetti(); }
+  lastPhase = s.phase;
+});
+
+socket.on('bubble', (b) => {
+  if (b.kind === 'guide') {
+    const g = document.getElementById('guide');
+    g.textContent = b.text; g.style.opacity = 1;
+    clearTimeout(g._t); g._t = setTimeout(() => g.style.opacity = 0, 6000);
+    return;
+  }
+  if (state && state.phase === 'won') return;
+  const el = document.createElement('div');
+  el.className = 'bubble';
+  el.style.background = ['#ff5fa2', '#39d5ff', '#b693ff', '#5ef0a8', '#ffffff'][Math.floor(Math.random() * 5)];
+  el.textContent = b.text;
+  // Keep shouts beside the maze (or beside the QR in the lobby) so the volunteer can still see.
+  const W = innerWidth, H = innerHeight, dpr = devicePixelRatio;
+  let left = 0, right = W;
+  if (state && state.phase === 'lobby') { left = W * 0.27; right = W * 0.73; }
+  else if (mazeRect) { left = mazeRect.x0 / dpr; right = (mazeRect.x0 + mazeRect.cell * state.w) / dpr; }
+  const zones = [[0, left], [right, W]].filter(([a, z]) => z - a >= 160);
+  // Give each bubble its own row in a side zone, so shouts never pile on top of each other.
+  const top0 = state && state.phase === 'lobby' ? 33 : 13, rowH = 14.5;
+  const rows = Math.max(1, Math.floor((88 - top0) / rowH));
+  const slots = [];
+  (zones.length ? zones : [[W * 0.03, W * 0.97]]).forEach((zn, zi) => { for (let r = 0; r < rows; r++) slots.push(zi + ':' + r); });
+  const used = new Set([...layer.children].map((c) => c.dataset.slot));
+  const free = slots.filter((k) => !used.has(k));
+  let slot;
+  if (free.length) slot = free[Math.floor(Math.random() * free.length)];
+  else { const oldest = layer.firstElementChild; slot = oldest.dataset.slot; oldest.remove(); }
+  el.dataset.slot = slot;
+  const [zi, row] = slot.split(':').map(Number);
+  if (zones.length) {
+    const [a, z] = zones[zi];
+    el.style.maxWidth = (z - a - 24) + 'px';
+    el.style.left = (a + 12 + Math.random() * Math.max(0, z - a - 24 - 300) * 0.5) + 'px';
+  } else {
+    el.style.left = (3 + Math.random() * 60) + 'vw';
+    el.style.opacity = 0.85;
+  }
+  el.style.top = (top0 + row * rowH + Math.random() * 2) + 'vh';
+  el.style.rotate = (Math.random() * 8 - 4).toFixed(1) + 'deg';
+  layer.appendChild(el);
+  setTimeout(() => el.remove(), 4600);
+});
+
+function gateMsg(text) {
+  const m = document.getElementById('gateMsg');
+  m.textContent = text; m.style.opacity = 1;
+  clearTimeout(m._t); m._t = setTimeout(() => m.style.opacity = 0, 2500);
+}
+socket.on('blocked', (why) => {
+  if (why === 'gate') gateMsg('🔒 Jalannya masih tertutup');
+  canvas.classList.remove('shake'); void canvas.offsetWidth; canvas.classList.add('shake');
+});
+socket.on('gateOpened', () => gateMsg('🔓 Jalannya terbuka!'));
+</script>
+</body>
+</html>

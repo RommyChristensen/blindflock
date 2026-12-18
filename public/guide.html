@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which Voice? - Guide</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  body { height: auto; min-height: 100%; padding: 14px; display: flex; flex-direction: column; gap: 12px; max-width: 640px; margin: 0 auto; }
+  body > * { flex-shrink: 0; }
+  .head { align-self: flex-start; font-size: 20px; background: var(--guide); }
+  canvas { width: 100%; aspect-ratio: var(--ar, 1.6); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 5px 5px 0 var(--ink); background: #120833; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row button { flex: 1 1 auto; padding: 12px 10px; }
+  .dir { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .dir button { padding: 16px 0; font-size: 18px; }
+  #info { font-size: 14px; line-height: 1.5; color: #c9bdf5; }
+  #gate { font-size: 17px; font-weight: 800; padding: .35em .8em; background: #fff; color: var(--ink); align-self: flex-start; }
+  form { display: flex; gap: 10px; }
+  input { flex: 1; min-width: 0; padding: 12px; border-radius: 14px; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); font: inherit; font-weight: 700; }
+  form button { padding: 0 18px; }
+  #log { font-size: 13px; max-height: 120px; overflow: auto; background: rgba(20,9,46,.6); border: 2px solid var(--ink); border-radius: 12px; padding: 8px; }
+  #log .g { color: var(--guide); font-weight: 800; }
+</style>
+</head>
+<body>
+<div class="tag head">🎧 GUIDE</div>
+<canvas id="c"></canvas>
+<div id="gate" class="sticker"></div>
+<div id="info" class="muted">Menghubungkan...</div>
+<div class="row">
+  <button id="start" class="sticker c-mint" data-a="start">Mulai ▶</button>
+  <button class="sticker c-dark" data-a="reset">Ulang</button>
+  <button class="sticker c-dark" data-a="newMaze">Maze baru</button>
+  <button id="mute" class="sticker c-violet" data-a="muteCrowd">Bisukan jemaat</button>
+</div>
+<div class="dir">
+  <span></span><button class="sticker c-guide" data-say="⬆ ATAS">⬆ ATAS</button><span></span>
+  <button class="sticker c-guide" data-say="⬅ KIRI">⬅ KIRI</button><button class="sticker c-guide" data-say="✋ TUNGGU">✋ TUNGGU</button><button class="sticker c-guide" data-say="➡ KANAN">➡ KANAN</button>
+  <span></span><button class="sticker c-guide" data-say="⬇ BAWAH">⬇ BAWAH</button><span></span>
+</div>
+<div class="row say">
+  <button class="sticker c-guide" data-say="Sabar, sebentar lagi">Sabar</button>
+  <button class="sticker c-guide" data-say="Terus jalan">Terus jalan</button>
+  <button class="sticker c-guide" data-say="Dengar suaraku aja">Dengar aku</button>
+  <button class="sticker c-guide" data-say="Percaya, kamu hampir sampai">Hampir sampai</button>
+</div>
+<form id="f"><input id="t" maxlength="60" placeholder="Ketik pesan, muncul warna emas di layar" autocomplete="off"><button class="sticker c-guide">Kirim</button></form>
+<div id="log"></div>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/common.js"></script>
+<script>
+const socket = connectRole('guide', 'Guide');
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let st = null;
+
+function resize() {
+  const w = canvas.clientWidth * devicePixelRatio;
+  canvas.width = w; canvas.height = st ? w * st.h / st.w : w / 1.6;
+}
+addEventListener('resize', resize);
+function frame() {
+  if (st) drawMaze(ctx, st, fitRect(canvas, st, 0, 0), { fog: false, path: st.path });
+  requestAnimationFrame(frame);
+}
+frame();
+
+socket.on('guideState', (s) => {
+  const first = !st || st.w !== s.w || st.h !== s.h;
+  st = s;
+  if (first) { canvas.style.setProperty('--ar', s.w / s.h); resize(); }
+  const phase = { lobby: 'Lobby (QR tampil)', playing: 'Sedang main', won: 'Selesai' }[s.phase];
+  document.getElementById('info').innerHTML = '';
+  const lines = [
+    `Status: ${phase} · Langkah: ${s.moves} · Rute: ${s.pathLength} langkah`,
+    `Layar ${s.counts.screen} · Volunteer ${s.counts.volunteer} · Jemaat ${s.counts.crowd} · Seed ${s.seed}`,
+  ];
+  for (const l of lines) { const d = document.createElement('div'); d.textContent = l; document.getElementById('info').appendChild(d); }
+  document.getElementById('gate').textContent = s.gateOpen ? '🔓 Gerbang terbuka'
+    : s.waitLeft !== null ? `⏳ Gerbang terbuka dalam ${s.waitLeft} detik` : '🔒 Gerbang tertutup · buka ' + s.gateSeconds + ' detik setelah ditunggu';
+  document.getElementById('start').disabled = s.phase !== 'lobby';
+  document.getElementById('start').textContent = s.phase === 'lobby' ? 'Mulai ▶' : 'Sudah mulai';
+  document.getElementById('mute').textContent = s.crowdMuted ? 'Nyalakan jemaat' : 'Bisukan jemaat';
+});
+
+document.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', () => {
+  if ((b.dataset.a === 'reset' || b.dataset.a === 'newMaze') && !confirm(b.textContent + '?')) return;
+  socket.emit('control', b.dataset.a);
+}));
+document.querySelectorAll('[data-say]').forEach((b) => b.addEventListener('click', () => socket.emit('guideSay', b.dataset.say)));
+document.getElementById('f').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const t = document.getElementById('t');
+  if (t.value.trim()) socket.emit('guideSay', t.value);
+  t.value = '';
+});
+const log = document.getElementById('log');
+socket.on('bubble', (b) => {
+  const d = document.createElement('div');
+  d.className = b.kind === 'guide' ? 'g' : '';
+  d.textContent = (b.kind === 'guide' ? '🎧 ' : '· ') + b.text;
+  log.prepend(d);
+  while (log.children.length > 40) log.lastChild.remove();
+});
+</script>
+</body>
+</html>
