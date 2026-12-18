@@ -8,8 +8,8 @@ const { makeMaze, DIRS } = require('./maze');
 
 const PORT = Number(process.env.PORT) || 3000;
 const GATE_MS = (Number(process.env.GATE_SECONDS) || 25) * 1000;
-const MAZE_W = Number(process.env.MAZE_W) || 8;   // maze cells across
-const MAZE_H = Number(process.env.MAZE_H) || 5;   // maze cells down
+const MAZE_W = Number(process.env.MAZE_W) || 12;  // maze cells across
+const MAZE_H = Number(process.env.MAZE_H) || 7;   // maze cells down
 const FAKE_MS = Number(process.env.FAKE_VOICE_MS) || 4500;
 const SHOUT_GAP_MS = 1500;
 const SHOUT_MAX = 40;

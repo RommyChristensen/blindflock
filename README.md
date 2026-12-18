@@ -41,7 +41,7 @@ On the free plan the service sleeps when nobody visits for a while, and the firs
 | Variable | Default | |
 |---|---|---|
 | `GATE_SECONDS` | 25 | Gate wait |
-| `MAZE_W`, `MAZE_H` | 8, 5 | Maze size in rooms. Smaller is quicker |
+| `MAZE_W`, `MAZE_H` | 12, 7 | Maze size in rooms. Smaller is quicker |
 | `MAZE_SEED` | random | Keep the same maze every restart |
 | `FAKE_VOICE_MS` | 4500 | Average gap between fake voices |
 | `PUBLIC_URL` | from the request | Override the address in the QR code |
