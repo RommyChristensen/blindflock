@@ -10,7 +10,7 @@ A small Node + Express + Socket.IO game for the Purposeful Steps opening.
 | `/volunteer` | Volunteer's phone. A big arrow pad, nothing else | `VOLUNTEER_PIN` |
 | `/join` | Congregation, from the QR code. Shout buttons and a 40-character text box | none |
 
-Each device asks for its PIN once and remembers it. Eight wrong PINs lock that address for 5 minutes.
+Each device asks for its PIN once and remembers it.
 
 ## How a round goes
 1. Open `/screen`, `/guide` and `/volunteer` before the service. The screen shows the QR code (lobby).

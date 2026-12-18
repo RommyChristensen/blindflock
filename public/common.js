@@ -10,7 +10,6 @@ function connectRole(role, label) {
   const socket = io({ auth: (cb) => cb({ role, pin: localStorage.getItem(store) || '' }) });
   socket.on('connect_error', (err) => {
     if (err.message === 'pin') { localStorage.removeItem(store); alert('PIN salah.'); ask(); socket.connect(); }
-    else if (err.message === 'locked') alert('Terlalu banyak PIN salah. Coba lagi 5 menit lagi.');
   });
   return socket;
 }

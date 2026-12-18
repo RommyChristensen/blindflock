@@ -180,7 +180,6 @@ setInterval(() => {
 }, 250);
 
 // ---------- sockets ----------
-const fails = new Map(); // ip -> { n, until }
 function clean(text, max) {
   return String(text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 }
@@ -193,15 +192,7 @@ io.use((socket, next) => {
   const { role, pin } = socket.handshake.auth || {};
   if (role === 'crowd') { socket.data.role = 'crowd'; return next(); }
   if (!PINS[role]) return next(new Error('role'));
-  const ip = socket.handshake.headers['x-forwarded-for']?.split(',')[0].trim() || socket.handshake.address;
-  const f = fails.get(ip);
-  if (f && f.until > Date.now()) return next(new Error('locked'));
-  if (!safeEqual(pin, PINS[role])) {
-    const n = (f?.n || 0) + 1;
-    fails.set(ip, { n, until: n >= 8 ? Date.now() + 5 * 60 * 1000 : 0 });
-    return next(new Error('pin'));
-  }
-  fails.delete(ip);
+  if (!safeEqual(pin, PINS[role])) return next(new Error('pin'));
   socket.data.role = role;
   next();
 });
