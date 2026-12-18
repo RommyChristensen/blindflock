@@ -33,30 +33,48 @@ function solve(grid, s, t) {
   return path;
 }
 
+// Growing-tree carve. NEWEST is the chance to extend the latest cell (long
+// corridors); otherwise it branches from a random earlier cell, which makes
+// many more forks and dead ends. The result is still a tree (no loops), so
+// there is exactly one route between any two cells.
+const NEWEST = 0.65;
+
 function makeMaze(cw, ch, seed) {
   const W = cw * 2 + 1, H = ch * 2 + 1;
   const grid = Array.from({ length: H }, () => Array(W).fill(1));
   const r = rng(seed);
   const seen = new Set(['0,0']);
-  const stack = [[0, 0]];
+  const active = [[0, 0]];
   grid[1][1] = 0;
-  while (stack.length) {
-    const [x, y] = stack[stack.length - 1];
+  while (active.length) {
+    const i = r() < NEWEST ? active.length - 1 : Math.floor(r() * active.length);
+    const [x, y] = active[i];
     const nb = Object.values(DIRS)
       .map(([dx, dy]) => [x + dx, y + dy, dx, dy])
       .filter(([nx, ny]) => nx >= 0 && ny >= 0 && nx < cw && ny < ch && !seen.has(nx + ',' + ny));
-    if (!nb.length) { stack.pop(); continue; }
+    if (!nb.length) { active.splice(i, 1); continue; }
     const [nx, ny, dx, dy] = nb[Math.floor(r() * nb.length)];
     grid[y * 2 + 1 + dy][x * 2 + 1 + dx] = 0;
     grid[ny * 2 + 1][nx * 2 + 1] = 0;
     seen.add(nx + ',' + ny);
-    stack.push([nx, ny]);
+    active.push([nx, ny]);
   }
   const start = { x: 1, y: 1 };
   const prize = { x: W - 2, y: H - 2 };
   const path = solve(grid, start, prize);
-  // The only route to the prize passes through the gate.
-  const gi = Math.min(path.length - 3, Math.max(2, Math.floor(path.length * 0.55)));
+  // The maze is a tree, so every cell on the route is a chokepoint: the only
+  // way to the prize passes the gate. Put it on a plain corridor cell (two
+  // open neighbours), not at a fork, so side branches stay on one side of it.
+  const open = (x, y) => y >= 0 && x >= 0 && y < H && x < W && grid[y][x] === 0;
+  const degree = (p) => Object.values(DIRS).filter(([dx, dy]) => open(p.x + dx, p.y + dy)).length;
+  const lo = 2, hi = path.length - 3;
+  const target = Math.min(hi, Math.max(lo, Math.floor(path.length * 0.55)));
+  let gi = target;
+  for (let d = 0; d <= path.length; d++) {
+    const a = target + d, b = target - d;
+    if (a <= hi && degree(path[a]) === 2) { gi = a; break; }
+    if (b >= lo && degree(path[b]) === 2) { gi = b; break; }
+  }
   const gate = path[gi];
   return { w: W, h: H, grid, start, prize, gate, path, seed };
 }
