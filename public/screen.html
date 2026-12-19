@@ -101,6 +101,7 @@ function confetti() {
   }
 }
 const layer = document.getElementById('bubbles');
+const MAX_BUBBLES = 10; // most shout bubbles on the screen at one time
 
 fetch('/join-url').then(r => r.json()).then(j => { document.getElementById('joinUrl').textContent = j.url; });
 
@@ -148,11 +149,13 @@ socket.on('bubble', (b) => {
   const rows = Math.max(1, Math.floor((88 - top0) / rowH));
   const slots = [];
   (zones.length ? zones : [[W * 0.03, W * 0.97]]).forEach((zn, zi) => { for (let r = 0; r < rows; r++) slots.push(zi + ':' + r); });
+  // Never more than MAX_BUBBLES at once. When full, the new shout is dropped (not the old one),
+  // so every bubble on screen stays readable for its full time, even with 150 phones shouting.
+  if (layer.children.length >= MAX_BUBBLES) return;
   const used = new Set([...layer.children].map((c) => c.dataset.slot));
   const free = slots.filter((k) => !used.has(k));
-  let slot;
-  if (free.length) slot = free[Math.floor(Math.random() * free.length)];
-  else { const oldest = layer.firstElementChild; slot = oldest.dataset.slot; oldest.remove(); }
+  if (!free.length) return;
+  const slot = free[Math.floor(Math.random() * free.length)];
   el.dataset.slot = slot;
   const [zi, row] = slot.split(':').map(Number);
   if (zones.length) {

@@ -14,7 +14,7 @@ Each device asks for its PIN once and remembers it.
 
 ## How a round goes
 1. Open `/screen`, `/guide` and `/volunteer` before the service. The screen shows the QR code (lobby).
-2. The congregation scans and starts shouting. Their shouts float on the screen as white bubbles.
+2. The congregation scans and starts shouting. Their shouts float on the screen as bubbles, at most 10 at a time. When the screen is full, new shouts are skipped until a bubble fades, so a big crowd stays readable.
 3. Press **Mulai** on the guide phone. The QR shrinks to the corner and the maze appears under fog.
 4. The volunteer moves with the arrow pad while watching the screen. Fake voices pop up every few seconds in the same white bubbles as the crowd, pointing toward dead ends.
 5. Your messages (typed or the quick buttons) appear in a gold bar with a 🎧 at the bottom of the screen.

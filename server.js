@@ -13,6 +13,8 @@ const MAZE_H = Number(process.env.MAZE_H) || 7;   // maze cells down
 const FAKE_MS = Number(process.env.FAKE_VOICE_MS) || 4500;
 const SHOUT_GAP_MS = 1500;
 const SHOUT_MAX = 40;
+const CROWD_BUBBLE_GAP_MS = 400; // all devices together: at most one crowd bubble per this long
+let lastCrowdBubble = 0;
 const GUIDE_MAX = 60;
 
 function pinFor(name) {
@@ -221,6 +223,9 @@ io.on('connection', (socket) => {
     const t = clean(text, SHOUT_MAX);
     if (!t) return;
     socket.data.lastShout = now;
+    // With a big crowd, forward only a few shouts a second. The rest would be dropped on the screen anyway.
+    if (now - lastCrowdBubble < CROWD_BUBBLE_GAP_MS) return;
+    lastCrowdBubble = now;
     bubble('crowd', t);
   });
 
